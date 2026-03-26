@@ -1,0 +1,415 @@
+{
+ "cells": [
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "f8cc57bf-bed2-46ac-8857-d8bf0f1ace6a",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Current location: F:\\Individual Projects\\BurnoutRadar\\Data\n",
+      "\n",
+      "Searching for your file...\n",
+      "Found at: F:\\Individual Projects\\BurnoutRadar\\Data\\cleaned_dataset.csv\n"
+     ]
+    }
+   ],
+   "source": [
+    "import os\n",
+    "\n",
+    "# Show where we currently are\n",
+    "print(\"Current location:\", os.getcwd())\n",
+    "\n",
+    "# Search for the cleaned_dataset.csv file\n",
+    "print(\"\\nSearching for your file...\")\n",
+    "for root, dirs, files in os.walk(\"F:\\\\Individual Projects\\\\BurnoutRadar\"):\n",
+    "    for file in files:\n",
+    "        if file == \"cleaned_dataset.csv\":\n",
+    "            print(\"Found at:\", os.path.join(root, file))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "id": "4a7f8d7c-6475-4b1f-96fe-c8ac10428c64",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Dataset loaded successfully!\n",
+      "Shape: (2328, 22)\n",
+      "\n",
+      "Class distribution:\n",
+      "burnout_risk\n",
+      "Low         799\n",
+      "High        791\n",
+      "Moderate    738\n",
+      "Name: count, dtype: int64\n"
+     ]
+    }
+   ],
+   "source": [
+    "import pandas as pd\n",
+    "from sklearn.ensemble import RandomForestClassifier\n",
+    "from sklearn.model_selection import train_test_split\n",
+    "from sklearn.metrics import classification_report, accuracy_score\n",
+    "import pickle\n",
+    "import os\n",
+    "\n",
+    "# Load the cleaned dataset\n",
+    "df = pd.read_csv(\"cleaned_dataset.csv\")\n",
+    "\n",
+    "print(\"Dataset loaded successfully!\")\n",
+    "print(\"Shape:\", df.shape)\n",
+    "print(\"\\nClass distribution:\")\n",
+    "print(df['burnout_risk'].value_counts())"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "id": "01f08808-f4b5-4f90-a00e-9fee42502e10",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Input features shape: (2328, 19)\n",
+      "Target variable shape: (2328,)\n",
+      "\n",
+      "Feature columns:\n",
+      "  - stress\n",
+      "  - overwork\n",
+      "  - usedup\n",
+      "  - workfast\n",
+      "  - toofewwk\n",
+      "  - hrs1\n",
+      "  - satjob1\n",
+      "  - wrkmeangfl\n",
+      "  - trustman\n",
+      "  - supcares\n",
+      "  - mntlhlth\n",
+      "  - feeldown\n",
+      "  - feelnerv\n",
+      "  - worry\n",
+      "  - slpprblm\n",
+      "  - age\n",
+      "  - sex\n",
+      "  - educ\n",
+      "  - marital\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Define feature columns (inputs to the model)\n",
+    "feature_cols = ['stress', 'overwork', 'usedup', 'workfast', 'toofewwk',\n",
+    "                'hrs1', 'satjob1', 'wrkmeangfl', 'trustman', 'supcares',\n",
+    "                'mntlhlth', 'feeldown', 'feelnerv', 'worry', 'slpprblm',\n",
+    "                'age', 'sex', 'educ', 'marital']\n",
+    "\n",
+    "# X = inputs, y = output (what we want to predict)\n",
+    "X = df[feature_cols]\n",
+    "y = df['burnout_risk']\n",
+    "\n",
+    "print(\"Input features shape:\", X.shape)\n",
+    "print(\"Target variable shape:\", y.shape)\n",
+    "print(\"\\nFeature columns:\")\n",
+    "for col in feature_cols:\n",
+    "    print(f\"  - {col}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 5,
+   "id": "8eec1cd3-f01b-4459-9e22-0d6730fa7fe1",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Training set size: 1862 respondents\n",
+      "Testing set size:  466 respondents\n",
+      "\n",
+      "Training class distribution:\n",
+      "burnout_risk\n",
+      "Low         639\n",
+      "High        633\n",
+      "Moderate    590\n",
+      "Name: count, dtype: int64\n",
+      "\n",
+      "Testing class distribution:\n",
+      "burnout_risk\n",
+      "Low         160\n",
+      "High        158\n",
+      "Moderate    148\n",
+      "Name: count, dtype: int64\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Split data: 80% for training, 20% for testing\n",
+    "X_train, X_test, y_train, y_test = train_test_split(\n",
+    "    X, y, \n",
+    "    test_size=0.2,      # 20% for testing\n",
+    "    random_state=42,    # so results are reproducible\n",
+    "    stratify=y          # keep same ratio of Low/Moderate/High in both sets\n",
+    ")\n",
+    "\n",
+    "print(\"Training set size:\", X_train.shape[0], \"respondents\")\n",
+    "print(\"Testing set size: \", X_test.shape[0], \"respondents\")\n",
+    "print(\"\\nTraining class distribution:\")\n",
+    "print(y_train.value_counts())\n",
+    "print(\"\\nTesting class distribution:\")\n",
+    "print(y_test.value_counts())"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "id": "129e72f1-db6c-47ba-bd62-b5b01436da77",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Training the model... please wait...\n",
+      "✅ Model trained successfully!\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Train the Random Forest model\n",
+    "rf_model = RandomForestClassifier(\n",
+    "    n_estimators=200,      # 200 decision trees\n",
+    "    max_depth=12,          # how deep each tree can grow\n",
+    "    min_samples_leaf=5,    # minimum samples at each leaf\n",
+    "    class_weight='balanced', # handle any class imbalance\n",
+    "    random_state=42        # reproducible results\n",
+    ")\n",
+    "\n",
+    "print(\"Training the model... please wait...\")\n",
+    "rf_model.fit(X_train, y_train)\n",
+    "print(\"✅ Model trained successfully!\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 7,
+   "id": "1968518e-beef-4a33-a7d3-6bbc80dde4ac",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Overall Accuracy: 91.63%\n",
+      "\n",
+      "Detailed Classification Report:\n",
+      "              precision    recall  f1-score   support\n",
+      "\n",
+      "        High       0.95      0.88      0.91       158\n",
+      "         Low       0.95      0.96      0.96       160\n",
+      "    Moderate       0.85      0.91      0.88       148\n",
+      "\n",
+      "    accuracy                           0.92       466\n",
+      "   macro avg       0.92      0.92      0.92       466\n",
+      "weighted avg       0.92      0.92      0.92       466\n",
+      "\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Test the model on unseen data\n",
+    "y_pred = rf_model.predict(X_test)\n",
+    "\n",
+    "# Overall accuracy\n",
+    "accuracy = accuracy_score(y_test, y_pred)\n",
+    "print(f\"Overall Accuracy: {accuracy:.2%}\")\n",
+    "\n",
+    "# Detailed report\n",
+    "print(\"\\nDetailed Classification Report:\")\n",
+    "print(classification_report(y_test, y_pred))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 8,
+   "id": "212b373b-68e2-4ce0-94f3-13c71a947d58",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Top factors driving burnout prediction:\n",
+      "   Feature  Importance\n",
+      "    usedup    0.305351\n",
+      "    stress    0.248487\n",
+      "  mntlhlth    0.103956\n",
+      "  slpprblm    0.078925\n",
+      "  feeldown    0.061813\n",
+      "  feelnerv    0.042797\n",
+      "     worry    0.026841\n",
+      "       age    0.022487\n",
+      "   satjob1    0.017568\n",
+      "  toofewwk    0.015423\n",
+      "      hrs1    0.013874\n",
+      "      educ    0.013125\n",
+      "  workfast    0.010135\n",
+      "  overwork    0.008009\n",
+      "  supcares    0.007424\n",
+      "   marital    0.007263\n",
+      "  trustman    0.007015\n",
+      "wrkmeangfl    0.005109\n",
+      "       sex    0.004397\n"
+     ]
+    }
+   ],
+   "source": [
+    "import pandas as pd\n",
+    "\n",
+    "# Get feature importance from the model\n",
+    "importance_df = pd.DataFrame({\n",
+    "    'Feature': feature_cols,\n",
+    "    'Importance': rf_model.feature_importances_\n",
+    "}).sort_values('Importance', ascending=False)\n",
+    "\n",
+    "print(\"Top factors driving burnout prediction:\")\n",
+    "print(importance_df.to_string(index=False))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 9,
+   "id": "06978b94-f9d5-40a5-b99a-dd51272e9ed7",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "✅ Model saved to model/rf_model.pkl\n",
+      "✅ Features saved to model/feature_cols.pkl\n"
+     ]
+    }
+   ],
+   "source": [
+    "import os\n",
+    "os.makedirs(\"../model\", exist_ok=True)\n",
+    "\n",
+    "# Save the trained model\n",
+    "with open(\"../model/rf_model.pkl\", \"wb\") as f:\n",
+    "    pickle.dump(rf_model, f)\n",
+    "\n",
+    "# Save feature columns list\n",
+    "with open(\"../model/feature_cols.pkl\", \"wb\") as f:\n",
+    "    pickle.dump(feature_cols, f)\n",
+    "\n",
+    "print(\"✅ Model saved to model/rf_model.pkl\")\n",
+    "print(\"✅ Features saved to model/feature_cols.pkl\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 11,
+   "id": "a4e1dd21-51c2-4f96-9ac4-50fed905e000",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Calculating SHAP values... please wait...\n",
+      "✅ SHAP explainer ready!\n",
+      "Shape of SHAP values: (19, 3)\n"
+     ]
+    }
+   ],
+   "source": [
+    "import shap\n",
+    "\n",
+    "# Create SHAP explainer\n",
+    "explainer = shap.TreeExplainer(rf_model)\n",
+    "\n",
+    "# Calculate SHAP values on test set\n",
+    "print(\"Calculating SHAP values... please wait...\")\n",
+    "shap_values = explainer.shap_values(X_test)\n",
+    "\n",
+    "print(\"✅ SHAP explainer ready!\")\n",
+    "print(\"Shape of SHAP values:\", shap_values[0].shape)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 12,
+   "id": "42c8c9b3-bcf8-4e51-8125-53e155b8a042",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Type of shap_values: <class 'numpy.ndarray'>\n",
+      "Number of classes: 466\n",
+      "Full SHAP array shape: (466, 19, 3)\n",
+      "\n",
+      "✅ SHAP explainer saved to model/shap_explainer.pkl\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Verify SHAP values are correct\n",
+    "print(\"Type of shap_values:\", type(shap_values))\n",
+    "print(\"Number of classes:\", len(shap_values))\n",
+    "\n",
+    "# Check shape properly\n",
+    "import numpy as np\n",
+    "shap_array = np.array(shap_values)\n",
+    "print(\"Full SHAP array shape:\", shap_array.shape)\n",
+    "\n",
+    "# Save the explainer\n",
+    "with open(\"../model/shap_explainer.pkl\", \"wb\") as f:\n",
+    "    pickle.dump(explainer, f)\n",
+    "\n",
+    "print(\"\\n✅ SHAP explainer saved to model/shap_explainer.pkl\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "92460009-50e9-43d5-ab6b-6c62ac7ee18d",
+   "metadata": {},
+   "outputs": [],
+   "source": []
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3 (ipykernel)",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.14.3"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}

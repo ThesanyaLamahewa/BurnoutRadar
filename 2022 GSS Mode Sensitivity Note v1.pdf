@@ -1,0 +1,583 @@
+{
+ "cells": [
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "id": "d26f87f8-16bb-4d4b-bf98-a5652c7462dc",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Total rows: 4149\n",
+      "Total columns: 1290\n"
+     ]
+    }
+   ],
+   "source": [
+    "import pandas as pd\n",
+    "import pyreadstat\n",
+    "\n",
+    "df, meta = pyreadstat.read_sav(\"2022_spss/2022/GSS2022.sav\")\n",
+    "\n",
+    "print(\"Total rows:\", df.shape[0])\n",
+    "print(\"Total columns:\", df.shape[1])"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "id": "ee54ad33-cdda-46a6-8d7b-f806f8f31bbc",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "   wrkstat  stress  overwork  usedup  workfast  toofewwk  hrs1  satjob1  \\\n",
+      "0      1.0     2.0       2.0     4.0       3.0       2.0  40.0      2.0   \n",
+      "1      5.0     NaN       NaN     NaN       NaN       NaN   NaN      NaN   \n",
+      "2      1.0     4.0       3.0     4.0       3.0       2.0  52.0      2.0   \n",
+      "3      3.0     3.0       2.0     2.0       1.0       1.0   NaN      3.0   \n",
+      "4      8.0     NaN       NaN     NaN       NaN       NaN   NaN      NaN   \n",
+      "5      1.0     2.0       1.0     3.0       1.0       1.0  50.0      3.0   \n",
+      "6      2.0     2.0       3.0     2.0       2.0       1.0  30.0      3.0   \n",
+      "7      1.0     3.0       2.0     3.0       3.0       1.0  40.0      NaN   \n",
+      "8      1.0     4.0       3.0     3.0       1.0       1.0  31.0      1.0   \n",
+      "9      5.0     NaN       NaN     NaN       NaN       NaN   NaN      NaN   \n",
+      "\n",
+      "   wrkmeangfl  trustman  supcares  mntlhlth  feeldown  feelnerv  worry  \\\n",
+      "0         3.0       1.0       1.0      15.0       2.0       2.0    2.0   \n",
+      "1         NaN       NaN       NaN       NaN       NaN       NaN    NaN   \n",
+      "2         2.0       2.0       1.0       0.0       1.0       1.0    1.0   \n",
+      "3         4.0       2.0       4.0      10.0       1.0       2.0    1.0   \n",
+      "4         NaN       NaN       NaN       NaN       NaN       NaN    NaN   \n",
+      "5         1.0       1.0       1.0       NaN       2.0       3.0    2.0   \n",
+      "6         2.0       3.0       1.0      14.0       3.0       3.0    2.0   \n",
+      "7         2.0       2.0       2.0       0.0       1.0       2.0    1.0   \n",
+      "8         1.0       1.0       1.0       5.0       1.0       1.0    1.0   \n",
+      "9         NaN       NaN       NaN       NaN       NaN       NaN    NaN   \n",
+      "\n",
+      "   slpprblm   age  sex  educ  marital  \n",
+      "0       1.0  72.0  2.0  16.0      3.0  \n",
+      "1       NaN  80.0  1.0  18.0      1.0  \n",
+      "2       3.0  57.0  2.0  12.0      3.0  \n",
+      "3       2.0  23.0  2.0  16.0      5.0  \n",
+      "4       NaN  62.0  1.0  14.0      5.0  \n",
+      "5       2.0  27.0  1.0  12.0      5.0  \n",
+      "6       1.0  20.0  2.0  12.0      5.0  \n",
+      "7       3.0  47.0  1.0  16.0      1.0  \n",
+      "8       3.0  31.0  2.0  12.0      5.0  \n",
+      "9       NaN  72.0  2.0  12.0      5.0  \n"
+     ]
+    }
+   ],
+   "source": [
+    "# Select only work-related columns\n",
+    "key_cols = ['wrkstat', 'stress', 'overwork', 'usedup', 'workfast', \n",
+    "            'toofewwk', 'hrs1', 'satjob1', 'wrkmeangfl', 'trustman', \n",
+    "            'supcares', 'mntlhlth', 'feeldown', 'feelnerv', 'worry', \n",
+    "            'slpprblm', 'age', 'sex', 'educ', 'marital']\n",
+    "\n",
+    "raw = df[key_cols].copy()\n",
+    "print(raw.head(10))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 5,
+   "id": "06e39881-26dd-411a-b5b7-64b5153ddb80",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Work Status counts:\n",
+      "wrkstat\n",
+      "1.0    1904\n",
+      "2.0     424\n",
+      "3.0     116\n",
+      "4.0     233\n",
+      "5.0     838\n",
+      "6.0     127\n",
+      "7.0     317\n",
+      "8.0     180\n",
+      "Name: count, dtype: int64\n"
+     ]
+    }
+   ],
+   "source": [
+    "# See all work status categories\n",
+    "print(\"Work Status counts:\")\n",
+    "print(raw['wrkstat'].value_counts().sort_index())"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "id": "c33553fa-5fc6-4255-a430-83b5002b0f10",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Before filtering: 4149 respondents\n",
+      "After filtering: 2328 respondents\n",
+      "Removed: 1821 non-employed respondents\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Keep only employed respondents (full time + part time)\n",
+    "employed = raw[raw['wrkstat'].isin([1.0, 2.0])].copy()\n",
+    "\n",
+    "print(\"Before filtering:\", len(raw), \"respondents\")\n",
+    "print(\"After filtering:\", len(employed), \"respondents\")\n",
+    "print(\"Removed:\", len(raw) - len(employed), \"non-employed respondents\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 7,
+   "id": "9e9ce062-1065-4c3f-afd2-7c88ef5d94d7",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Missing values in each column:\n",
+      "wrkstat         0\n",
+      "stress         90\n",
+      "overwork       90\n",
+      "usedup         93\n",
+      "workfast       82\n",
+      "toofewwk      102\n",
+      "hrs1            8\n",
+      "satjob1       102\n",
+      "wrkmeangfl     87\n",
+      "trustman      100\n",
+      "supcares      145\n",
+      "mntlhlth      159\n",
+      "feeldown      102\n",
+      "feelnerv      101\n",
+      "worry         106\n",
+      "slpprblm       84\n",
+      "age           148\n",
+      "sex            12\n",
+      "educ           19\n",
+      "marital         7\n",
+      "dtype: int64\n",
+      "\n",
+      "Percentage missing:\n",
+      "wrkstat       0.0\n",
+      "stress        3.9\n",
+      "overwork      3.9\n",
+      "usedup        4.0\n",
+      "workfast      3.5\n",
+      "toofewwk      4.4\n",
+      "hrs1          0.3\n",
+      "satjob1       4.4\n",
+      "wrkmeangfl    3.7\n",
+      "trustman      4.3\n",
+      "supcares      6.2\n",
+      "mntlhlth      6.8\n",
+      "feeldown      4.4\n",
+      "feelnerv      4.3\n",
+      "worry         4.6\n",
+      "slpprblm      3.6\n",
+      "age           6.4\n",
+      "sex           0.5\n",
+      "educ          0.8\n",
+      "marital       0.3\n",
+      "dtype: float64\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Check missing values after filtering\n",
+    "print(\"Missing values in each column:\")\n",
+    "print(employed.isnull().sum())\n",
+    "print(\"\\nPercentage missing:\")\n",
+    "print(((employed.isnull().sum() / len(employed)) * 100).round(1))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 8,
+   "id": "6dbd2096-7326-4a9d-89ac-6f6d1c16efcb",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Missing values remaining:\n",
+      "0\n",
+      "\n",
+      "Shape of clean dataset: (2328, 20)\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Fill missing values with median of each column\n",
+    "employed_clean = employed.copy()\n",
+    "employed_clean = employed_clean.fillna(employed_clean.median())\n",
+    "\n",
+    "# Verify no missing values remain\n",
+    "print(\"Missing values remaining:\")\n",
+    "print(employed_clean.isnull().sum().sum())\n",
+    "print(\"\\nShape of clean dataset:\", employed_clean.shape)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 9,
+   "id": "8649694c-947d-476c-9aed-fd1aa008b176",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Hours worked last week - Statistics:\n",
+      "count    2328.000000\n",
+      "mean       39.939003\n",
+      "std        14.070443\n",
+      "min         0.000000\n",
+      "25%        36.000000\n",
+      "50%        40.000000\n",
+      "75%        45.000000\n",
+      "max        89.000000\n",
+      "Name: hrs1, dtype: float64\n",
+      "\n",
+      "People working more than 80 hours/week:\n",
+      "24\n",
+      "\n",
+      "People working 0 hours:\n",
+      "21\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Check hours worked for outliers\n",
+    "print(\"Hours worked last week - Statistics:\")\n",
+    "print(employed_clean['hrs1'].describe())\n",
+    "print(\"\\nPeople working more than 80 hours/week:\")\n",
+    "print(len(employed_clean[employed_clean['hrs1'] > 80]))\n",
+    "print(\"\\nPeople working 0 hours:\")\n",
+    "print(len(employed_clean[employed_clean['hrs1'] == 0]))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 10,
+   "id": "8f211231-002f-41fe-8d63-c0758e22ec60",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Unique values in each scale column:\n",
+      "  stress         : [1.0, 2.0, 3.0, 4.0, 5.0]\n",
+      "  overwork       : [1.0, 2.0, 3.0, 4.0]\n",
+      "  usedup         : [1.0, 2.0, 3.0, 4.0, 5.0]\n",
+      "  workfast       : [1.0, 2.0, 3.0, 4.0]\n",
+      "  toofewwk       : [1.0, 2.0, 3.0, 4.0]\n",
+      "  satjob1        : [1.0, 2.0, 3.0, 4.0]\n",
+      "  wrkmeangfl     : [1.0, 2.0, 3.0, 4.0]\n",
+      "  trustman       : [1.0, 2.0, 3.0, 4.0]\n",
+      "  supcares       : [1.0, 2.0, 3.0, 4.0]\n",
+      "  feeldown       : [1.0, 2.0, 3.0, 4.0]\n",
+      "  feelnerv       : [1.0, 2.0, 3.0, 4.0]\n",
+      "  worry          : [1.0, 2.0, 3.0, 4.0]\n",
+      "  slpprblm       : [1.0, 2.0, 3.0, 4.0]\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Check unique values in scale columns\n",
+    "scale_cols = ['stress', 'overwork', 'usedup', 'workfast', 'toofewwk',\n",
+    "              'satjob1', 'wrkmeangfl', 'trustman', 'supcares',\n",
+    "              'feeldown', 'feelnerv', 'worry', 'slpprblm']\n",
+    "\n",
+    "print(\"Unique values in each scale column:\")\n",
+    "for col in scale_cols:\n",
+    "    vals = sorted(employed_clean[col].unique().tolist())\n",
+    "    print(f\"  {col:15}: {vals}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 11,
+   "id": "06de6ea6-7f41-4886-a0c1-7d07fc7e34f6",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "stress         : 1=Always stressful → 5=Never stressful\n",
+      "overwork       : 1=Strongly agree (too much work) → 4=Strongly disagree\n",
+      "usedup         : 1=Always used up → 4=Never used up\n",
+      "workfast       : 1=Strongly agree (work fast) → 4=Strongly disagree\n",
+      "toofewwk       : 1=Strongly agree (too few staff) → 4=Strongly disagree\n",
+      "satjob1        : 1=Very satisfied → 4=Very dissatisfied\n",
+      "wrkmeangfl     : 1=Strongly agree (meaningful) → 4=Strongly disagree\n",
+      "trustman       : 1=Strongly agree (trust mgmt) → 4=Strongly disagree\n",
+      "supcares       : 1=Strongly agree (supervisor cares) → 4=Strongly disagree\n",
+      "feeldown       : 1=Not at all down → 4=Nearly every day\n",
+      "feelnerv       : 1=Not at all nervous → 4=Nearly every day\n",
+      "worry          : 1=Not at all → 4=Nearly every day\n",
+      "slpprblm       : 1=Yes trouble sleeping → 4=Never\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Let's see what the numbers actually mean\n",
+    "scale_meanings = {\n",
+    "    'stress'    : '1=Always stressful → 5=Never stressful',\n",
+    "    'overwork'  : '1=Strongly agree (too much work) → 4=Strongly disagree',\n",
+    "    'usedup'    : '1=Always used up → 4=Never used up',\n",
+    "    'workfast'  : '1=Strongly agree (work fast) → 4=Strongly disagree',\n",
+    "    'toofewwk'  : '1=Strongly agree (too few staff) → 4=Strongly disagree',\n",
+    "    'satjob1'   : '1=Very satisfied → 4=Very dissatisfied',\n",
+    "    'wrkmeangfl': '1=Strongly agree (meaningful) → 4=Strongly disagree',\n",
+    "    'trustman'  : '1=Strongly agree (trust mgmt) → 4=Strongly disagree',\n",
+    "    'supcares'  : '1=Strongly agree (supervisor cares) → 4=Strongly disagree',\n",
+    "    'feeldown'  : '1=Not at all down → 4=Nearly every day',\n",
+    "    'feelnerv'  : '1=Not at all nervous → 4=Nearly every day',\n",
+    "    'worry'     : '1=Not at all → 4=Nearly every day',\n",
+    "    'slpprblm'  : '1=Yes trouble sleeping → 4=Never',\n",
+    "}\n",
+    "\n",
+    "for col, meaning in scale_meanings.items():\n",
+    "    print(f\"{col:15}: {meaning}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 12,
+   "id": "09bcaf77-7b41-4737-8742-1f1c69125376",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Stress column after flipping:\n",
+      "Min: 1.0 ← should be 1 (never stressed)\n",
+      "Max: 5.0 ← should be 5 (always stressed)\n",
+      "\n",
+      "Sample values: stress\n",
+      "1.0     149\n",
+      "2.0     401\n",
+      "3.0    1147\n",
+      "4.0     446\n",
+      "5.0     185\n",
+      "Name: count, dtype: int64\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Flip columns where low number = high burnout risk\n",
+    "# Formula: new value = (max value + 1) - old value\n",
+    "\n",
+    "employed_clean['stress']   = 6 - employed_clean['stress']\n",
+    "employed_clean['overwork'] = 5 - employed_clean['overwork']\n",
+    "employed_clean['usedup']   = 6 - employed_clean['usedup']\n",
+    "employed_clean['workfast'] = 5 - employed_clean['workfast']\n",
+    "employed_clean['toofewwk'] = 5 - employed_clean['toofewwk']\n",
+    "employed_clean['slpprblm'] = 5 - employed_clean['slpprblm']\n",
+    "\n",
+    "# Verify the flip worked correctly for stress\n",
+    "print(\"Stress column after flipping:\")\n",
+    "print(\"Min:\", employed_clean['stress'].min(), \"← should be 1 (never stressed)\")\n",
+    "print(\"Max:\", employed_clean['stress'].max(), \"← should be 5 (always stressed)\")\n",
+    "print(\"\\nSample values:\", employed_clean['stress'].value_counts().sort_index())"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 13,
+   "id": "d0372ac7-b54f-4698-a7a7-d56d3e0d5677",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Burnout Score Statistics:\n",
+      "count    2328.00\n",
+      "mean        2.51\n",
+      "std         0.71\n",
+      "min         1.00\n",
+      "25%         2.05\n",
+      "50%         2.40\n",
+      "75%         2.93\n",
+      "max         4.75\n",
+      "Name: burnout_score, dtype: float64\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Normalize mntlhlth from 0-30 scale to 1-5 scale\n",
+    "employed_clean['mntlhlth_norm'] = (employed_clean['mntlhlth'] / 30) * 4 + 1\n",
+    "\n",
+    "# Create burnout score (weighted combination)\n",
+    "employed_clean['burnout_score'] = (\n",
+    "    0.30 * employed_clean['stress']       +\n",
+    "    0.25 * employed_clean['usedup']       +\n",
+    "    0.20 * employed_clean['mntlhlth_norm']+\n",
+    "    0.15 * employed_clean['feeldown']     +\n",
+    "    0.10 * employed_clean['slpprblm']\n",
+    ")\n",
+    "\n",
+    "print(\"Burnout Score Statistics:\")\n",
+    "print(employed_clean['burnout_score'].describe().round(2))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 14,
+   "id": "9afc9ea1-840d-4760-a4ce-1e0a9f1533d7",
+   "metadata": {
+    "scrolled": true
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "33rd percentile cutoff: 2.20\n",
+      "66th percentile cutoff: 2.71\n",
+      "\n",
+      "Burnout Risk Distribution:\n",
+      "burnout_risk\n",
+      "Low         799\n",
+      "High        791\n",
+      "Moderate    738\n",
+      "Name: count, dtype: int64\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Find the percentile cutoff points\n",
+    "p33 = employed_clean['burnout_score'].quantile(0.33)\n",
+    "p66 = employed_clean['burnout_score'].quantile(0.66)\n",
+    "\n",
+    "print(f\"33rd percentile cutoff: {p33:.2f}\")\n",
+    "print(f\"66th percentile cutoff: {p66:.2f}\")\n",
+    "\n",
+    "# Create burnout risk label\n",
+    "def assign_risk(score):\n",
+    "    if score <= p33:\n",
+    "        return 'Low'\n",
+    "    elif score <= p66:\n",
+    "        return 'Moderate'\n",
+    "    else:\n",
+    "        return 'High'\n",
+    "\n",
+    "employed_clean['burnout_risk'] = employed_clean['burnout_score'].apply(assign_risk)\n",
+    "\n",
+    "# Check the distribution\n",
+    "print(\"\\nBurnout Risk Distribution:\")\n",
+    "print(employed_clean['burnout_risk'].value_counts())"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 15,
+   "id": "cc03e0b9-d4ce-4171-8590-2dfbf82068e8",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "✅ Dataset saved successfully!\n",
+      "Final shape: (2328, 22)\n",
+      "\n",
+      "Columns in final dataset:\n",
+      "  - wrkstat\n",
+      "  - stress\n",
+      "  - overwork\n",
+      "  - usedup\n",
+      "  - workfast\n",
+      "  - toofewwk\n",
+      "  - hrs1\n",
+      "  - satjob1\n",
+      "  - wrkmeangfl\n",
+      "  - trustman\n",
+      "  - supcares\n",
+      "  - mntlhlth\n",
+      "  - feeldown\n",
+      "  - feelnerv\n",
+      "  - worry\n",
+      "  - slpprblm\n",
+      "  - age\n",
+      "  - sex\n",
+      "  - educ\n",
+      "  - marital\n",
+      "  - burnout_score\n",
+      "  - burnout_risk\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Drop the temporary normalized column\n",
+    "employed_clean = employed_clean.drop(columns=['mntlhlth_norm'])\n",
+    "\n",
+    "# Save the final cleaned dataset\n",
+    "employed_clean.to_csv(\"cleaned_dataset.csv\", index=False)\n",
+    "\n",
+    "print(\"✅ Dataset saved successfully!\")\n",
+    "print(f\"Final shape: {employed_clean.shape}\")\n",
+    "print(f\"\\nColumns in final dataset:\")\n",
+    "for col in employed_clean.columns:\n",
+    "    print(f\"  - {col}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "ecc89e14-44b5-4a90-9660-9fc0d5fad105",
+   "metadata": {},
+   "outputs": [],
+   "source": []
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "46b54698-47c1-4b30-890c-2bcb3edf7f9b",
+   "metadata": {},
+   "outputs": [],
+   "source": []
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3 (ipykernel)",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.14.3"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
